@@ -90,11 +90,13 @@ class Provisioner:
         *,
         ssh_key_path: str = BOT_SSH_KEY_PATH,
         shutdown_timeout: float = 180.0,
+        firewall_release_timeout: float = 60.0,
         poll_interval: float = 5.0,
     ):
         self.client = client
         self.ssh_key_path = ssh_key_path
         self.shutdown_timeout = shutdown_timeout
+        self.firewall_release_timeout = firewall_release_timeout
         self.poll_interval = poll_interval
 
     # ----------------------------------------------------------------- queries
@@ -267,15 +269,23 @@ class Provisioner:
         if existing is None:
             return
         logger.info("Deleting firewall {name}", name=game.firewall_name)
-        try:
-            self.client.firewalls.delete(existing)
-        except APIException as exc:
-            raise ProvisionError(
-                "firewall",
-                f"could not delete firewall {game.firewall_name!r} "
-                f"(attached to an unexpected resource?): {exc.message}",
-                cause=exc,
-            ) from exc
+        # Hetzner detaches a deleted server from its firewall asynchronously, a
+        # few seconds after the delete action reports finished; until then the
+        # delete fails with `resource_in_use`.
+        deadline = time.monotonic() + self.firewall_release_timeout
+        while True:
+            try:
+                self.client.firewalls.delete(existing)
+                return
+            except APIException as exc:
+                if exc.code == "resource_in_use" and time.monotonic() < deadline:
+                    time.sleep(self.poll_interval)
+                    continue
+                raise ProvisionError(
+                    "firewall",
+                    f"could not delete firewall {game.firewall_name!r}: {exc.message}",
+                    cause=exc,
+                ) from exc
 
     def _recreate_firewall(self, game: Game) -> BoundFirewall:
         """Delete any stale firewall (we only get here with no live server) and
