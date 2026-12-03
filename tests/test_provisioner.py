@@ -33,6 +33,9 @@ from discord_bot.provisioner import (
 
 LOCAL_PUBKEY = "ssh-ed25519 AAAALOCAL bot"
 SERVER_IP = "203.0.113.10"
+_IN_USE = APIException(
+    code="resource_in_use", message="firewall is still in use", details=None
+)
 
 
 def _action() -> MagicMock:
@@ -109,7 +112,9 @@ def wired():
         server=created_server, action=_action(), next_actions=[_action()]
     )
 
-    provisioner = Provisioner(client, shutdown_timeout=1, poll_interval=0)
+    provisioner = Provisioner(
+        client, shutdown_timeout=1, firewall_release_timeout=1, poll_interval=0
+    )
 
     with (
         patch.object(Provisioner, "_read_local_pubkey", return_value=LOCAL_PUBKEY),
@@ -354,6 +359,43 @@ class TestFirewall:
         # FACTORIO spec ports.
         assert ("udp", "60001-60999") in protos
         assert ("udp", "34197") in protos
+
+    @pytest.mark.parametrize(
+        ("delete_side_effect", "released"),
+        [
+            # Hetzner releases the firewall shortly after the server delete.
+            ([_IN_USE, _IN_USE, None], True),
+            # Still attached after the timeout: surface it as a firewall error.
+            (_IN_USE, False),
+        ],
+    )
+    def test_delete_waits_for_release_after_server_delete(
+        self, wired, delete_side_effect, released
+    ):
+        provisioner, client = wired
+        client.servers.get_by_name.return_value = _make_server()
+        client.firewalls.get_by_name.return_value = MagicMock(name="firewall")
+        client.firewalls.delete.side_effect = delete_side_effect
+
+        if released:
+            provisioner.destroy(FACTORIO)
+            assert client.firewalls.delete.call_count == 3
+        else:
+            with pytest.raises(ProvisionError) as excinfo:
+                provisioner.destroy(FACTORIO)
+            assert excinfo.value.step == "firewall"
+
+    def test_delete_does_not_retry_other_errors(self, wired):
+        provisioner, client = wired
+        client.firewalls.get_by_name.return_value = MagicMock(name="firewall")
+        client.firewalls.delete.side_effect = APIException(
+            code="forbidden", message="nope", details=None
+        )
+
+        with pytest.raises(ProvisionError):
+            provisioner._delete_firewall_if_present(FACTORIO)
+
+        assert client.firewalls.delete.call_count == 1
 
 
 # ----------------------------------------------------------------------- destroy
