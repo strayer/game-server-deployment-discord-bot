@@ -345,15 +345,15 @@ provides-extras = ["test"]
 
 [[package]]
 name = "hcloud"
-version = "2.27.0"
+version = "2.28.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-dateutil" },
     { name = "requests" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/90/f4/dd36b70e60b0a80fb270145dd541d0e5d7c1a178ebbfd994b748c35354b5/hcloud-2.27.0.tar.gz", hash = "sha256:7636d12431eed15de51ffac37bc3ee70d36a7e1b92b671ce384be108a70f669f", size = 159577, upload-time = "2026-10-05T13:28:21.4Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8c/18/241e418b49241e4f4061161821d6d383eeb0ae9128b2bda887129ed6db74/hcloud-2.28.0.tar.gz", hash = "sha256:e5b54021a301369818c29e3c81e998150f826c3f214357aaf0c8d77e29673239", size = 168952, upload-time = "2026-12-02T10:37:36.109Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e9/9e/67f5295f14f679abd1e695bd0ab41e0fa5f05fac5fddfd26467a917b5ebf/hcloud-2.27.0-py3-none-any.whl", hash = "sha256:668729b7e249fcd8e9aeb50eaa98a5f2e6c5c3f054882e32a3a171cc749e2f8c", size = 113376, upload-time = "2026-10-05T13:28:20.01Z" },
+    { url = "https://files.pythonhosted.org/packages/54/0e/32232bfab6bb21ecc033d81700e7ec685c9e31c1d1a15e56d1d27d5ff9f7/hcloud-2.28.0-py3-none-any.whl", hash = "sha256:e23f26bb276628702da086536aa965cfc63aaa4f932131f62de7051ec9aec16f", size = 123295, upload-time = "2026-12-02T10:37:34.706Z" },
 ]
 
 [[package]]
