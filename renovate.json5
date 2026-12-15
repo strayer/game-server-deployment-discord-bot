@@ -43,6 +43,15 @@
       "matchUpdateTypes": ["digest"],
       "groupName": "Base image rebuilds"
     },
+    {
+      // uv releases more often than every three days, so with the repository-wide "none"
+      // filter its PR was rewritten to each new release and never got past the cooldown.
+      // "strict" offers the newest release that is already old enough. It is a build-stage
+      // tool and the required checks build every image, so it may land unattended
+      "matchPackageNames": ["ghcr.io/astral-sh/uv"],
+      "internalChecksFilter": "strict",
+      "automerge": true
+    },
     { "matchUpdateTypes": ["major"], "automerge": false }
   ],
   "customManagers": [
